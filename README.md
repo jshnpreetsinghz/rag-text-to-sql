@@ -63,6 +63,8 @@ The project combines a **Vite + React** frontend with a **FastAPI** backend and 
 
 ## Quick Start with Docker (Recommended)
 
+The repository includes `database/init.sql`, which creates the PostgreSQL `system` schema and metadata tables required by the backend.
+
 The fastest way to run everything — no Python, Node, or PostgreSQL setup needed.
 
 ### Prerequisites
@@ -92,6 +94,12 @@ To stop:
 ```bash
 docker compose down       # stop containers (data preserved)
 docker compose down -v    # stop + wipe database (fresh start)
+```
+
+On the first start, PostgreSQL automatically runs `database/init.sql`. If the `postgres_data` volume already existed before this file was added, apply it manually:
+
+```powershell
+Get-Content database/init.sql | docker compose exec -T postgres psql -U postgres -d rag_text_to_sql
 ```
 
 ---
@@ -129,6 +137,12 @@ pip install -r requirements.txt
 cp .env.example .env
 ```
 
+On Windows PowerShell, use:
+
+```powershell
+copy .env.example .env
+```
+
 Edit `.env` and set:
 
 | Variable | Description |
@@ -138,11 +152,11 @@ Edit `.env` and set:
 | `POSTGRES_DB` | Default `rag_text_to_sql` |
 | `POSTGRES_USER` | Default `postgres` |
 | `POSTGRES_PASSWORD` | Your database password |
+| `LLM_PROVIDER` | `groq` or `gemini` |
 | `GOOGLE_API_KEY` | [Get from Google AI Studio](https://aistudio.google.com/app/apikey) |
 | `GROQ_API_KEY` | [Get from Groq Console](https://console.groq.com/keys) |
-| `HUGGINGFACE_API_KEY` | [Get from HuggingFace](https://huggingface.co/settings/tokens) |
 
-> At least one LLM provider API key is required.
+At least one LLM provider API key is required. The default provider is `groq`; set `LLM_PROVIDER=gemini` to use Google Gemini.
 
 ### 5. Start PostgreSQL
 
@@ -202,7 +216,7 @@ Frontend available at: http://localhost:5173
 | `GET` | `/` | Root status check |
 | `GET` | `/api/health` | Database health check |
 | `POST` | `/api/datasets/upload` | Upload CSV/XLSX files |
-| `GET` | `/api/datasets/{id}/schema` | Get dataset schema and relationships |
+| `GET` | `/api/datasets/{id}/schema` | Get dataset schema |
 | `POST` | `/api/query` | Start a new query conversation |
 | `POST` | `/api/query/continue` | Continue with clarification answer |
 
@@ -211,10 +225,10 @@ Frontend available at: http://localhost:5173
 ## Testing
 
 ```bash
-# Run the ingestion smoke test
+# Run the ingestion smoke script (requires data/uploads/test_dataset.csv)
 python -m backend.ingestion.test_ingestion
 
-# Run with pytest
+# Run pytest when test functions are added
 pytest
 ```
 
