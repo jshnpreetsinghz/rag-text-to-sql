@@ -1,0 +1,52 @@
+# ── Environment / Secrets ──────────────────────────────────────────────────────
+.env
+# Keep .env.example (template) — do NOT ignore it
+!.env.example
+
+# ── Python ────────────────────────────────────────────────────────────────────
+__pycache__/
+*.py[cod]
+*.pyo
+**/__pycache__/
+
+# Virtual environments
+.venv/
+.venv_old/
+venv/
+
+# Testing / coverage
+.pytest_cache/
+.coverage
+htmlcov/
+
+# ── Node / Frontend ───────────────────────────────────────────────────────────
+node_modules/
+frontend/node_modules/
+frontend/dist/
+dist/
+
+# ── IDE ───────────────────────────────────────────────────────────────────────
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# ── OS ────────────────────────────────────────────────────────────────────────
+.DS_Store
+Thumbs.db
+
+# ── Logs ──────────────────────────────────────────────────────────────────────
+*.log
+
+# ── Local database artifacts ──────────────────────────────────────────────────
+*.sqlite
+*.sqlite3
+
+# ── Generated / uploaded data ─────────────────────────────────────────────────
+data/uploads/
+data/conversation_checkpoints.sqlite
+data/conversation_checkpoints.sqlite-*
+
+# ── Backup files ──────────────────────────────────────────────────────────────
+*.backup
+requirements-old.txt
