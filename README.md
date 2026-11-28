@@ -151,6 +151,12 @@ Option A — Use Docker for just the database:
 docker compose up -d postgres
 ```
 
+On a fresh PostgreSQL volume, `database/init.sql` automatically creates the required `system` schema and metadata tables. If PostgreSQL was already initialized before this file was added, apply it manually:
+
+```powershell
+Get-Content database/init.sql | docker compose exec -T postgres psql -U postgres -d rag_text_to_sql
+```
+
 Option B — Use your own local PostgreSQL instance.
 
 ### 6. Start the backend
