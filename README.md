@@ -1,89 +1,118 @@
 # RAG Text-to-SQL Studio
 
-RAG Text-to-SQL Studio is a full-stack conversational data assistant that lets a user upload CSV or XLSX files, infer schema relationships, ask natural-language questions, and receive SQL-backed answers with clarification handling when a question is ambiguous.
+RAG Text-to-SQL Studio is a full-stack conversational data assistant that lets you upload CSV or XLSX files, automatically infer schema and relationships, ask natural-language questions, and receive SQL-backed answers — with clarification handling when a question is ambiguous.
 
-The project combines a Vite + React frontend with a FastAPI backend and a PostgreSQL-backed schema/data workflow. It is designed around a retrieval-augmented generation pattern where schema context and relationship information are gathered from uploaded datasets and then used to build and validate text-to-SQL flows.
+The project combines a **Vite + React** frontend with a **FastAPI** backend and **PostgreSQL**. It uses a retrieval-augmented generation (RAG) pattern where schema context and relationship information are gathered from uploaded datasets and used to build, validate, and execute text-to-SQL queries.
 
-## What the project does
+---
 
-The core product flow is:
+## Features
 
-1. Upload one or more CSV/XLSX files.
-2. Persist them in the upload directory and store dataset metadata.
-3. Detect the incoming schema and relationships.
-4. Build a schema context for the question-answering workflow.
-5. Ask a user question through the UI.
-6. Use the LLM plus retrieval and validation layers to produce SQL and a natural-language answer.
-7. If the question is underspecified, ask a clarifying question and continue the conversation.
+- Multi-file CSV/XLSX upload support
+- Automatic schema detection and relationship discovery
+- Dataset panel with schema and relationship visualization
+- Natural-language query workspace
+- RAG-powered schema-aware SQL generation
+- SQL validation before execution
+- Conversational clarification flow for ambiguous queries
+- Session persistence across browser reloads
 
-The app is organized around dataset context, schema panels, relationship panels, and a conversational query workspace for the user.
+---
 
-## Repository structure
+## How It Works
+
+1. Upload one or more CSV or XLSX files.
+2. The backend ingests the data into PostgreSQL and detects schema and relationships.
+3. Ask a natural-language question (e.g., "Show total revenue by department").
+4. The LLM retrieves relevant schema context via RAG, generates SQL, and validates it.
+5. If the question is ambiguous, a clarification is requested before proceeding.
+6. View the final answer, result table, and generated SQL.
+
+---
+
+## Repository Structure
 
 ```text
 .
-├── backend/                 # FastAPI app and Python data workflow
-│   ├── api/                 # HTTP routes and response schemas
-│   ├── database/            # PostgreSQL connectivity and query execution
-│   ├── ingestion/           # File loading, multi-file ingestion, and schema detection
-│   ├── llm/                 # LLM model abstraction
-│   ├── rag/                 # Vector store and RAG retrieval helpers
-│   ├── schema/              # Schema extraction and relationship support
-│   ├── text_to_sql/         # Prompt building and SQL generation context
-│   ├── validation/         # SQL validation and execution safety checks
-│   └── workflow/            # Conversation session, graph and query state engine
-├── frontend/                # Vite React frontend
-├── data/                    # Project data and uploaded or processed artifacts
-├── requirements.txt         # Python dependency list
-├── .env.example             # Example environment configuration
-├── docker-compose.yml       # Optional PostgreSQL local container
-└── README.md                # Project documentation
+├── backend/                     # FastAPI backend
+│   ├── api/                     # HTTP routes and response schemas
+│   ├── database/                # PostgreSQL connection and query execution
+│   ├── ingestion/               # File loading, multi-file ingestion, schema detection
+│   ├── llm/                     # LLM model abstraction (Google, Groq, HuggingFace)
+│   ├── rag/                     # Vector store and RAG retrieval helpers
+│   ├── schema/                  # Schema extraction and relationship detection
+│   ├── text_to_sql/             # Prompt building and SQL generation context
+│   ├── validation/              # SQL validation and execution safety checks
+│   └── workflow/                # Conversation state, graph, and query engine
+├── frontend/                    # Vite + React frontend
+│   ├── src/
+│   │   ├── components/          # UI components (Upload, Dataset, Query, Result, etc.)
+│   │   ├── services/api.js      # API client for backend communication
+│   │   ├── styles/theme.css     # Application styles
+│   │   └── App.jsx              # Main application shell
+│   └── nginx.conf               # Nginx config for Docker deployment
+├── Dockerfile.backend           # Multi-stage Docker build for the backend
+├── Dockerfile.frontend          # Multi-stage Docker build for the frontend
+├── docker-compose.yml           # Orchestrates all services (Postgres + Backend + Frontend)
+├── requirements.txt             # Python dependencies
+├── .env.example                 # Environment variable template
+└── README.md
 ```
 
-## Backend architecture
+---
 
-The backend is organized around the following responsibilities:
+## Quick Start with Docker (Recommended)
 
-- `backend/api/routes.py` serves the dataset upload route and conversation/query routes.
-- `backend/database/connection.py` creates a PostgreSQL connection using environment variables.
-- `backend/ingestion/` parses files and creates dataset metadata and schema structure.
-- `backend/schema/` detects relationships and exposes schema metadata for the UI and query engine.
-- `backend/workflow/` manages conversation state, query sessions, and the graph-based reasoning path.
-- `backend/validation/` checks or normalizes generated SQL before execution.
-- `backend/rag/` builds retrieval context for schema-aware prompting.
+The fastest way to run everything — no Python, Node, or PostgreSQL setup needed.
 
-## Frontend architecture
+### Prerequisites
 
-The frontend is a Vite-based React UI. The main app file handles:
+- [Docker Desktop](https://www.docker.com/products/docker-desktop/) installed and running
 
-- upload of one or more dataset files
-- state for query text, clarification state, schema, and dataset
-- dataset panel and relationship panel visibility
-- conversation reset and UI cleanup
-- natural-language query flow and answer/result rendering
+### Steps
 
-The UI is designed around a two-stage user experience:
+```bash
+# 1. Clone the repository
+git clone https://github.com/jshnpreetsinghz/rag-text-to-sql.git
+cd rag-text-to-sql
 
-1. A landing/upload action for the dataset.
-2. A workspace with query, schema panel, result area, and clarification flow.
+# 2. Create your environment file from the template
+cp .env.example .env
+# Edit .env and fill in your API keys (at least one LLM provider required)
 
-## Local setup
+# 3. Start all services
+docker compose up --build
+
+# 4. Open the app
+#    Frontend  → http://localhost:5173
+#    API Docs  → http://localhost:8000/docs
+```
+
+To stop:
+```bash
+docker compose down       # stop containers (data preserved)
+docker compose down -v    # stop + wipe database (fresh start)
+```
+
+---
+
+## Local Development Setup (Without Docker)
 
 ### 1. Clone the repository
 
 ```bash
-git clone <repo-url>
+git clone https://github.com/jshnpreetsinghz/rag-text-to-sql.git
 cd rag-text-to-sql
 ```
 
-### 2. Create and activate a Python environment
-
-Use a virtual environment to keep Python dependencies separated from system packages:
+### 2. Set up Python environment
 
 ```bash
 python -m venv .venv
+
 # Linux / macOS
 source .venv/bin/activate
+
 # Windows PowerShell
 .venv\Scripts\Activate.ps1
 ```
@@ -94,55 +123,47 @@ source .venv/bin/activate
 pip install -r requirements.txt
 ```
 
-### 4. Create the environment file
-
-The project expects database and provider keys through environment variables. Copy the example file and adjust it:
+### 4. Configure environment variables
 
 ```bash
-copy .env.example .env
+cp .env.example .env
 ```
 
-Then update the values in `.env`:
+Edit `.env` and set:
 
-- `POSTGRES_HOST`
-- `POSTGRES_PORT`
-- `POSTGRES_DB`
-- `POSTGRES_USER`
-- `POSTGRES_PASSWORD`
-- `GOOGLE_API_KEY`
-- `GROQ_API_KEY`
-- `HUGGINGFACE_API_KEY`
+| Variable | Description |
+|---|---|
+| `POSTGRES_HOST` | `localhost` for local dev, `postgres` for Docker |
+| `POSTGRES_PORT` | Default `5432` |
+| `POSTGRES_DB` | Default `rag_text_to_sql` |
+| `POSTGRES_USER` | Default `postgres` |
+| `POSTGRES_PASSWORD` | Your database password |
+| `GOOGLE_API_KEY` | [Get from Google AI Studio](https://aistudio.google.com/app/apikey) |
+| `GROQ_API_KEY` | [Get from Groq Console](https://console.groq.com/keys) |
+| `HUGGINGFACE_API_KEY` | [Get from HuggingFace](https://huggingface.co/settings/tokens) |
+
+> At least one LLM provider API key is required.
 
 ### 5. Start PostgreSQL
 
-You can either:
-
-- run your own PostgreSQL instance locally, or
-- start the included Docker Compose setup:
-
+Option A — Use Docker for just the database:
 ```bash
 docker compose up -d postgres
 ```
 
-The Compose file creates a local `postgres:15` container with the default database name `rag_text_to_sql`.
+Option B — Use your own local PostgreSQL instance.
 
 ### 6. Start the backend
-
-From the workspace root:
 
 ```bash
 uvicorn backend.main:app --reload --host 0.0.0.0 --port 8000
 ```
 
-The backend’s root page and health endpoints are available through the FastAPI app. The health route is:
-
-```text
-GET /api/health
-```
+API available at: http://localhost:8000  
+Swagger docs at: http://localhost:8000/docs  
+Health check: `GET /api/health`
 
 ### 7. Start the frontend
-
-Install the frontend dependencies once and run Vite:
 
 ```bash
 cd frontend
@@ -150,76 +171,61 @@ npm install
 npm run dev
 ```
 
-The frontend usually runs at:
+Frontend available at: http://localhost:5173
 
-```text
-http://localhost:5173
-```
+---
 
-## Environment configuration
+## Tech Stack
 
-The backend uses `python-dotenv` and expects environment variables to be loaded from `.env`. The most important values are:
+| Layer | Technology |
+|---|---|
+| Frontend | React, Vite |
+| Backend | FastAPI, Python |
+| Database | PostgreSQL |
+| LLM Providers | Google Gemini, Groq, HuggingFace |
+| RAG | LangChain, FAISS, Sentence Transformers |
+| Workflow | LangGraph |
+| Containerization | Docker, Docker Compose |
 
-```text
-POSTGRES_HOST=localhost
-POSTGRES_PORT=5432
-POSTGRES_DB=rag_text_to_sql
-POSTGRES_USER=postgres
-POSTGRES_PASSWORD=postgres
-```
+---
 
-LLM providers are configured through optional keys for Google, Groq, and Hugging Face providers in the model abstraction layer.
+## API Endpoints
 
-## Data flow
+| Method | Endpoint | Description |
+|---|---|---|
+| `GET` | `/` | Root status check |
+| `GET` | `/api/health` | Database health check |
+| `POST` | `/api/datasets/upload` | Upload CSV/XLSX files |
+| `GET` | `/api/datasets/{id}/schema` | Get dataset schema and relationships |
+| `POST` | `/api/query` | Start a new query conversation |
+| `POST` | `/api/query/continue` | Continue with clarification answer |
 
-The application is centered on the uploaded dataset and the schema graph that gets extracted from it.
-
-1. `upload_dataset()` stores uploaded files in `data/uploads/`.
-2. `load_multiple_files()` turns uploaded files into dataset resources and records.
-3. `get_dataset_schema()` reads schema metadata and relationship data.
-4. `start_query()` collects the question and begins the conversation.
-5. `continue_query()` uses clarification and SQL follow-up prompts.
-6. `execute_query()` runs generated SQL and returns answer rows.
+---
 
 ## Testing
 
-The current project has an ingestion smoke test in `backend/ingestion/test_ingestion.py`. A typical local validation command is:
-
 ```bash
+# Run the ingestion smoke test
 python -m backend.ingestion.test_ingestion
+
+# Run with pytest
+pytest
 ```
 
-For fuller automated coverage, the project should add backend API and query-flow tests using `pytest`.
+---
 
-## Example workflow
+## Contributing
 
-1. Open the frontend at the local Vite URL.
-2. Click the upload panel and select one or more CSV or XLSX files.
-3. Confirm that the schema is generated and the dataset panel opens.
-4. Ask a question such as “Show the total revenue by department.”
-5. If the query is ambiguous, answer the clarification question in the compact clarification input.
-6. View the final answer and the generated result table.
+1. Fork the repository
+2. Create a feature branch (`git checkout -b feature/my-feature`)
+3. Commit your changes (`git commit -m 'Add my feature'`)
+4. Push to the branch (`git push origin feature/my-feature`)
+5. Open a Pull Request
 
-## Features currently included
+Keep generated folders (`node_modules/`, `dist/`, `__pycache__/`) out of version control — `.gitignore` handles this.
 
-- Multi-file upload support
-- Dataset schema and relationship panel
-- Conversation query state
-- Clarification follow-up UI
-- SQL validation and query execution support
-- RAG-style schema-aware retrieval and model integration
+---
 
-## Recommended next improvements
+## License
 
-To move from a working prototype to a more robust project, consider:
-
-- adding a production-ready database migration strategy
-- generating a dependency lock file for Python
-- adding a real regression test suite
-- adding authentication and user ownership for datasets
-- adding rate limiting and request logging
-- migrating the app configuration to a centralized settings object
-
-## Contribution notes
-
-Keep generated folders such as `node_modules/`, `dist/`, and Python `__pycache__/` out of version control. The workspace already includes `.gitignore` for that purpose.
+This project is open source. See the repository for license details.
